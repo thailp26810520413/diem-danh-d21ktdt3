@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Điểm danh D21KTDT3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <!-- Thanh điều hướng trên cùng -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+      <div class="flex items-center gap-2.5">
+        <span class="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-bold text-white">D21KTDT3</span>
+        <div>
+          <h1 class="text-sm font-bold text-slate-900">Điểm danh QR &amp; MSV</h1>
+          <p class="text-[11px] text-slate-500">Đại cương về quản lý điều hành và khởi nghiệp</p>
+        </div>
+      </div>
+
+      <div id="adminControls" class="flex flex-wrap items-center gap-1.5">
+        <button id="tabTeacherBtn" type="button" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white">Quản lý</button>
+        <button id="tabStudentBtn" type="button" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">Nhập MSV</button>
+        <button id="syncModeBtn" type="button" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Chế độ: Local</button>
+        <button id="exportCsvBtn" type="button" class="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Xuất CSV</button>
+        <button id="lockAdminBtn" type="button" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100">Khóa GV</button>
+      </div>
+
+      <div id="studentBadgeBar" class="hidden items-center gap-2">
+        <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">Chế độ sinh viên</span>
+        <button id="unlockAdminBtn" type="button" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50">GV</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-5">
+    <!-- MÀN HÌNH QUẢN LÝ (GIẢNG VIÊN / LỚP TRƯỞNG) -->
+    <section id="teacherView" class="space-y-4">
+      <!-- Thống kê nhanh -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Sĩ số</p>
+          <p id="statTotal" class="mt-0.5 text-2xl font-extrabold text-slate-900">61</p>
+        </div>
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 shadow-sm">
+          <p class="text-xs font-medium text-emerald-700">Đã điểm danh</p>
+          <p id="statPresent" class="mt-0.5 text-2xl font-extrabold text-emerald-700">0</p>
+        </div>
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 shadow-sm">
+          <p class="text-xs font-medium text-amber-700">Chưa điểm danh</p>
+          <p id="statAbsent" class="mt-0.5 text-2xl font-extrabold text-amber-700">61</p>
+        </div>
+      </div>
+
+      <!-- Thẻ QR xoay vòng + Tùy chỉnh chu kỳ + Link mở trang nhập MSV -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div id="teacherQrBox" class="shrink-0 rounded-xl border border-slate-200 bg-white p-2"></div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-indigo-600">Phiên <span id="teacherSessionCode">---</span></span>
+                <span id="teacherTokenLabel" class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">Token: ---</span>
+              </div>
+
+              <!-- Đếm ngược chu kỳ QR -->
+              <div class="mt-2 max-w-sm">
+                <div class="flex items-center justify-between text-xs font-semibold">
+                  <span id="qrRotateStatus" class="text-slate-700">Đang xoay (20s)</span>
+                  <span id="qrCountdownText" class="font-mono text-indigo-600">20.0s</span>
+                </div>
+                <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div id="qrProgressBar" class="h-full w-full bg-indigo-600"></div>
+                </div>
+              </div>
+
+              <!-- Tùy chỉnh thời gian hiện QR -->
+              <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-500">Chu kỳ QR:</span>
+                <button type="button" data-ttl="3" class="ttl-preset rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">3s</button>
+                <button type="button" data-ttl="5" class="ttl-preset rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">5s</button>
+                <button type="button" data-ttl="10" class="ttl-preset rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">10s</button>
+                <button type="button" data-ttl="15" class="ttl-preset rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">15s</button>
+                <button type="button" data-ttl="30" class="ttl-preset rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">30s</button>
+                <input id="qrTtlInput" type="number" min="2" max="300" value="20"
+                  class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center font-mono text-xs font-semibold" />
+                <button id="applyTtlBtn" type="button" class="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700">Đổi chu kỳ</button>
+              </div>
+
+              <!-- Link mở trang nhập MSV khi quét QR -->
+              <div class="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/70 p-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-indigo-900">Link nhập MSV (mở khi quét QR):</span>
+                  <div class="flex items-center gap-1.5">
+                    <a id="openStudentLinkBtn" href="#" target="_blank" rel="noopener" class="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700">Mở link</a>
+                    <button id="copyLinkBtn" type="button" class="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Copy link</button>
+                  </div>
+                </div>
+                <p id="shareLinkText" class="mt-1 truncate font-mono text-[11px] text-slate-600"></p>
+                <p id="hostWarningText" class="mt-1.5 hidden rounded-lg bg-amber-100 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900">
+                  Cảnh báo: Bạn đang mở bằng file:// hoặc localhost. Điện thoại quét QR sẽ không truy cập được link này — hãy host lên HTTPS (GitHub Pages / Netlify).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 lg:flex-col lg:items-stretch">
+            <label class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
+              <span>Kiểm tra hạn QR</span>
+              <input id="strictExpiryToggle" type="checkbox" checked class="h-4 w-4 accent-indigo-600" />
+            </label>
+            <button id="toggleRotateBtn" type="button" class="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Tạm dừng xoay</button>
+            <button id="newSessionBtn" type="button" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Phiên mới</button>
+            <button id="resetAttendanceBtn" type="button" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">Xóa điểm danh</button>
+            <button id="changePinBtn" type="button" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Đổi mã PIN GV</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tìm kiếm -->
+      <div class="flex items-center gap-3">
+        <input id="searchInput" type="text" placeholder="Tìm theo MSV hoặc họ tên..."
+          class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-sm focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <!-- 2 CỘT: ĐÃ ĐIỂM DANH & CHƯA ĐIỂM DANH -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="rounded-2xl border border-emerald-200 bg-white shadow-sm">
+          <div class="flex items-center justify-between border-b border-emerald-100 bg-emerald-50/70 px-4 py-3 rounded-t-2xl">
+            <h2 class="text-sm font-bold text-emerald-900">Đã điểm danh</h2>
+            <span id="presentBadge" class="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">0</span>
+          </div>
+          <ul id="presentList" class="max-h-[480px] divide-y divide-slate-100 overflow-y-auto"></ul>
+        </div>
+
+        <div class="rounded-2xl border border-amber-200 bg-white shadow-sm">
+          <div class="flex items-center justify-between border-b border-amber-100 bg-amber-50/70 px-4 py-3 rounded-t-2xl">
+            <h2 class="text-sm font-bold text-amber-900">Chưa điểm danh</h2>
+            <span id="absentBadge" class="rounded-full bg-amber-600 px-2.5 py-0.5 text-xs font-bold text-white">61</span>
+          </div>
+          <ul id="absentList" class="max-h-[480px] divide-y divide-slate-100 overflow-y-auto"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH SINH VIÊN (CHỈ NHẬP MSV) -->
+    <section id="studentView" class="hidden">
+      <div class="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="text-center">
+          <p class="text-xs font-semibold text-indigo-600">D21KTDT3 • Phiên <span id="studentSessionLabel">---</span></p>
+          <h2 class="mt-1 text-lg font-extrabold text-slate-900">Điểm danh bằng MSV</h2>
+        </div>
+
+        <div class="mt-4 flex justify-center">
+          <div id="studentQrBox" class="rounded-xl border border-slate-200 bg-white p-2.5"></div>
+        </div>
+
+        <div class="mt-3 flex justify-center">
+          <span id="studentTokenBadge" class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            Đang kiểm tra QR...
+          </span>
+        </div>
+
+        <div class="mt-3 text-center">
+          <button id="scanQrBtn" type="button" class="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+            Quét QR bằng camera
+          </button>
+        </div>
+        <div id="qrReaderBox" class="mt-3 hidden overflow-hidden rounded-xl border border-slate-200"></div>
+
+        <form id="studentForm" class="mt-4 space-y-3">
+          <input id="msvInput" type="text" inputmode="numeric" autocomplete="off" required
+            placeholder="Nhập mã sinh viên (VD: 26810520447)"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-center font-mono text-base font-semibold tracking-wider focus:border-indigo-500 focus:outline-none" />
+          <button id="studentSubmitBtn" type="submit"
+            class="w-full rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300">
+            Điểm danh
+          </button>
+        </form>
+
+        <div id="studentMsg" class="mt-4 hidden rounded-xl px-4 py-3 text-center text-xs font-semibold"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal cấu hình Firebase Firestore -->
+  <div id="fbModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Đồng bộ Firebase Firestore</h3>
+        <button id="closeFbModalBtn" type="button" class="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100">✕</button>
+      </div>
+      <p class="mt-1 text-xs text-slate-500">Đã cấu hình sẵn cho <code>diem-danh-d21ktdt3</code>. Có thể ghi đè JSON nếu cần, hoặc bấm Dùng Local để ngắt đồng bộ.</p>
+      <textarea id="fbConfigInput" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'
+        class="mt-3 w-full rounded-xl border border-slate-300 p-3 font-mono text-xs focus:border-indigo-500 focus:outline-none"></textarea>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="useLocalBtn" type="button" class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Dùng Local</button>
+        <button id="saveFbBtn" type="button" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Kết nối Firebase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast thông báo -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 hidden rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg"></div>
+
+  <script type="module">
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBGKKb8kFzEhduelEPOVjt259G23VI95is",
+      authDomain: "diem-danh-d21ktdt3.firebaseapp.com",
+      projectId: "diem-danh-d21ktdt3",
+      storageBucket: "diem-danh-d21ktdt3.firebasestorage.app",
+      messagingSenderId: "489982693201",
+      appId: "1:489982693201:web:9149d0dc3cc75350d64d70",
+      measurementId: "G-73TXEK767P"
+    };
+
+    const STUDENTS = [
+      { msv: '26810520447', name: 'ĐÀM VIẾT VIỆT AN' },
+      { msv: '26810520398', name: 'NGUYỄN HOÀNG ANH' },
+      { msv: '26810520387', name: 'NGUYỄN TÀI TIẾN ANH' },
+      { msv: '26810520360', name: 'VŨ PHAN ANH' },
+      { msv: '26810520372', name: 'NGUYỄN VĂN CẢNH' },
+      { msv: '26810520444', name: 'ĐỖ MẠNH CƯỜNG' },
+      { msv: '26810520513', name: 'NGUYỄN VĂN CƯỜNG' },
+      { msv: '26810520478', name: 'VŨ MẠNH CƯỜNG' },
+      { msv: '26810520481', name: 'NGUYỄN HOÀNG MINH ĐĂNG' },
+      { msv: '26810520403', name: 'DIỆP XUÂN ĐẠT' },
+      { msv: '26810520504', name: 'TRẦN TIẾN ĐẠT' },
+      { msv: '26810520406', name: 'HỒ QUANG ĐỨC' },
+      { msv: '26810520462', name: 'NGUYỄN ĐÌNH ĐỨC' },
+      { msv: '26810520417', name: 'NGUYỄN ĐÌNH DŨNG' },
+      { msv: '26810520361', name: 'NGUYỄN QUANG DŨNG' },
+      { msv: '26810520514', name: 'PHAN TIẾN DŨNG' },
+      { msv: '26810520521', name: 'TÔ TRUNG DŨNG' },
+      { msv: '26810520369', name: 'NGUYỄN HỮU DƯƠNG' },
+      { msv: '26810520508', name: 'LÊ TIẾN DUY' },
+      { msv: '26810520416', name: 'NGUYỄN ĐỨC DUY' },
+      { msv: '26810520464', name: 'NGUYỄN DUY HẬU' },
+      { msv: '26810520526', name: 'NGUYỄN VĂN HIỆP' },
+      { msv: '26810520396', name: 'ĐÀO TRUNG HIẾU' },
+      { msv: '26810520404', name: 'NGUYỄN DOÃN HIẾU' },
+      { msv: '26810520402', name: 'TRẦN VĂN HIẾU' },
+      { msv: '26810520435', name: 'PHAN BÁ HUY HOÀNG' },
+      { msv: '26810520498', name: 'LÝ GIA HƯNG' },
+      { msv: '26810520468', name: 'NGUYỄN VĂN HUY' },
+      { msv: '26810520418', name: 'NGUYỄN TUẤN KHANG' },
+      { msv: '26810520419', name: 'LÊ VĂN KHÁNH' },
+      { msv: '26810520412', name: 'NGUYỄN CHÍ LONG KHÁNH' },
+      { msv: '26810520397', name: 'VŨ ANH KHOA' },
+      { msv: '26810520443', name: 'DƯƠNG MẠNH KIÊN' },
+      { msv: '26810520374', name: 'TRƯƠNG TUẤN KIỆT' },
+      { msv: '26810520428', name: 'NGUYỄN HỒNG KỲ' },
+      { msv: '26810520364', name: 'NGUYỄN SỸ TIẾN LỘC' },
+      { msv: '26810520366', name: 'NGUYỄN NGỌC BẢO LONG' },
+      { msv: '26810520407', name: 'NGUYỄN THÀNH LONG' },
+      { msv: '26810520475', name: 'NGÔ THỊ MAI' },
+      { msv: '26810520401', name: 'LÊ NGỌC MINH' },
+      { msv: '26810520531', name: 'PHẠM GIA MINH' },
+      { msv: '26810520445', name: 'DƯƠNG HẢI NAM' },
+      { msv: '26810520379', name: 'NGUYỄN ĐỨC NAM' },
+      { msv: '26810520395', name: 'NGUYỄN KHẮC NAM' },
+      { msv: '26810520520', name: 'ĐỖ VĂN QUÂN' },
+      { msv: '26810520465', name: 'NGUYỄN MINH QUÂN' },
+      { msv: '26810520422', name: 'PHẠM THỪA QUÂN' },
+      { msv: '26810520376', name: 'NGUYỄN PHÁT TÀI' },
+      { msv: '26810520434', name: 'VŨ NGUYỄN THANH TÂM' },
+      { msv: '26810520463', name: 'BÙI DUY TÂN' },
+      { msv: '26810520413', name: 'LÊ PHI THÁI' },
+      { msv: '26810520532', name: 'THÂN ĐỨC THANH' },
+      { msv: '26810520510', name: 'KIỀU ĐỨC THỊNH' },
+      { msv: '26810520493', name: 'HOÀNG ĐÌNH THUẬN' },
+      { msv: '26810520388', name: 'NGUYỄN ĐỨC TOÀN' },
+      { msv: '26810520394', name: 'ĐINH QUỐC TUẤN' },
+      { msv: '26810510449', name: 'PHẠM ANH TUẤN' },
+      { msv: '26810520450', name: 'HOÀNG THANH TÙNG' },
+      { msv: '26810520426', name: 'NGUYỄN HOÀNG VIỆT' },
+      { msv: '26810520410', name: 'NGUYỄN QUỐC VIỆT' },
+      { msv: '26810520363', name: 'ĐINH QUANG VINH' },
+    ];
+    const STUDENT_MAP = new Map(STUDENTS.map((s) => [s.msv, s.name]));
+
+    const QR_GRACE_MS = 1000;
+    const KEYS = {
+      SESSION: 'd21ktdt3_v2_session',
+      PRESENT: 'd21ktdt3_v2_present',
+      QR_TOKEN: 'd21ktdt3_v2_qr_token',
+      FB_CONFIG: 'd21ktdt3_v2_fb_config',
+      FB_DISABLED: 'd21ktdt3_v2_fb_disabled',
+      ADMIN_PIN: 'd21ktdt3_v2_admin_pin',
+      ADMIN_AUTH: 'd21ktdt3_v2_admin_auth',
+    };
+
+    const clampTtlSec = (v) => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return 20;
+      return Math.max(2, Math.min(300, Math.round(n)));
+    };
+
+    const genSessionCode = () => 'D21-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    const genToken = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+
+    const state = {
+      mode: 'local',
+      isAdmin: false,
+      session: '',
+      present: {},
+      search: '',
+      boundToken: '',
+      boundExp: 0,
+      qr: {
+        tok: '',
+        prevTok: '',
+        exp: 0,
+        prevExp: 0,
+        paused: false,
+        ttlSec: 20,
+        strictExpiry: true,
+      },
+    };
+
+    const fb = { app: null, db: null, unsubSession: null, unsubQr: null, unsubPresent: null, mod: null };
+    let channel = null;
+    let scanner = null;
+    let lastQrUrl = '';
+    let lastSvQrUrl = '';
+    let rotating = false;
+    let toastTimer = null;
+
+    function getAdminPin() {
+      return localStorage.getItem(KEYS.ADMIN_PIN) || '2026';
+    }
+
+    function applyAdminUi() {
+      document.getElementById('adminControls').classList.toggle('hidden', !state.isAdmin);
+      document.getElementById('studentBadgeBar').classList.toggle('hidden', state.isAdmin);
+      document.getElementById('studentBadgeBar').classList.toggle('flex', !state.isAdmin);
+      if (!state.isAdmin) {
+        switchTab('student');
+      }
+    }
+
+    function requestAdminUnlock() {
+      const entered = prompt('Nhập mã PIN quản lý (mặc định: 2026):');
+      if (entered === null) return;
+      if (entered.trim() === getAdminPin()) {
+        state.isAdmin = true;
+        sessionStorage.setItem(KEYS.ADMIN_AUTH, '1');
+        applyAdminUi();
+        switchTab('teacher');
+        toast('Đã mở khóa quyền quản lý', 'ok');
+      } else {
+        toast('Sai mã PIN quản lý', 'err');
+      }
+    }
+
+    function toast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed bottom-5 right-5 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold text-white shadow-lg ' +
+        (type === 'ok' ? 'bg-emerald-600' : type === 'err' ? 'bg-rose-600' : 'bg-slate-900');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function getTtlMs() {
+      return clampTtlSec(state.qr.ttlSec) * 1000;
+    }
+
+    function buildStudentUrl(session, tok, exp) {
+      const u = new URL(window.location.href);
+      u.search = '';
+      u.searchParams.set('view', 'sv');
+      u.searchParams.set('session', session);
+      if (tok) u.searchParams.set('tok', tok);
+      if (exp) u.searchParams.set('exp', String(exp));
+      return u.toString();
+    }
+
+    function loadLocal() {
+      state.session = localStorage.getItem(KEYS.SESSION) || '';
+      try { state.present = JSON.parse(localStorage.getItem(KEYS.PRESENT) || '{}'); } catch { state.present = {}; }
+      try {
+        const q = JSON.parse(localStorage.getItem(KEYS.QR_TOKEN) || 'null');
+        if (q && q.tok) {
+          state.qr = {
+            tok: q.tok,
+            prevTok: q.prevTok || '',
+            exp: Number(q.exp || 0),
+            prevExp: Number(q.prevExp || 0),
+            paused: Boolean(q.paused),
+            ttlSec: clampTtlSec(q.ttlSec ?? 20),
+            strictExpiry: q.strictExpiry !== undefined ? Boolean(q.strictExpiry) : true,
+          };
+        }
+      } catch {}
+    }
+
+    function saveLocal(broadcast = true) {
+      localStorage.setItem(KEYS.SESSION, state.session);
+      localStorage.setItem(KEYS.PRESENT, JSON.stringify(state.present));
+      localStorage.setItem(KEYS.QR_TOKEN, JSON.stringify(state.qr));
+      if (broadcast && channel) channel.postMessage({ type: 'SYNC' });
+    }
+
+    async function persistQr() {
+      if (state.mode === 'firebase' && fb.db) {
+        const { doc, setDoc } = fb.mod;
+        await setDoc(doc(fb.db, 'd21ktdt3_meta', 'qr_token'), { session: state.session, ...state.qr });
+      } else {
+        saveLocal(true);
+      }
+    }
+
+    async function rotateQr(forceNewSession = false, customTtlSec = null) {
+      if (rotating) return;
+      rotating = true;
+      try {
+        if (forceNewSession) state.session = genSessionCode();
+        if (customTtlSec !== null) state.qr.ttlSec = clampTtlSec(customTtlSec);
+        const now = Date.now();
+        const prevTok = forceNewSession ? '' : state.qr.tok;
+        const prevExp = forceNewSession ? 0 : now + QR_GRACE_MS;
+        state.qr = {
+          tok: genToken(),
+          prevTok,
+          exp: now + getTtlMs(),
+          prevExp,
+          paused: state.qr.paused,
+          ttlSec: clampTtlSec(state.qr.ttlSec),
+          strictExpiry: state.qr.strictExpiry !== undefined ? Boolean(state.qr.strictExpiry) : true,
+        };
+        if (state.mode === 'firebase' && fb.db && forceNewSession) {
+          const { doc, setDoc } = fb.mod;
+          await setDoc(doc(fb.db, 'd21ktdt3_meta', 'session'), { code: state.session });
+        }
+        await persistQr();
+        renderQrBoxes();
+      } finally {
+        rotating = false;
+      }
+    }
+
+    function isTokenValid(tok) {
+      if (state.qr.strictExpiry === false) return true;
+      const now = Date.now();
+      const cur = String(tok || '').trim().toUpperCase();
+      if (!cur) return Boolean(state.qr.tok && now <= state.qr.exp + QR_GRACE_MS);
+      if (cur === state.qr.tok && now <= state.qr.exp + QR_GRACE_MS) return true;
+      if (state.qr.prevTok && cur === state.qr.prevTok && now <= state.qr.prevExp) return true;
+      if (state.boundExp && now <= state.boundExp + QR_GRACE_MS && cur === state.qr.tok) return true;
+      return false;
+    }
+
+    async function markPresent(msv) {
+      if (!isTokenValid(state.boundToken)) {
+        return { ok: false, message: `Mã QR đã hết hạn (${clampTtlSec(state.qr.ttlSec)}s), hãy quét mã mới!` };
+      }
+      const clean = String(msv || '').trim();
+      if (!STUDENT_MAP.has(clean)) {
+        return { ok: false, message: `Không tìm thấy MSV ${clean} trong lớp D21KTDT3.` };
+      }
+      if (state.present[clean]) {
+        return { ok: false, message: `${clean} — ${STUDENT_MAP.get(clean)} đã điểm danh rồi.` };
+      }
+      const ts = Date.now();
+      state.present[clean] = ts;
+      if (state.mode === 'firebase' && fb.db) {
+        const { doc, setDoc } = fb.mod;
+        await setDoc(doc(fb.db, 'd21ktdt3_present', clean), { msv: clean, name: STUDENT_MAP.get(clean), ts });
+      } else {
+        saveLocal(true);
+      }
+      renderAll();
+      return { ok: true, message: `Đã điểm danh: ${clean} — ${STUDENT_MAP.get(clean)}` };
+    }
+
+    async function unmarkPresent(msv) {
+      if (!state.isAdmin) return toast('Chỉ GV mới có quyền bỏ điểm danh', 'err');
+      delete state.present[msv];
+      if (state.mode === 'firebase' && fb.db) {
+        const { doc, deleteDoc } = fb.mod;
+        await deleteDoc(doc(fb.db, 'd21ktdt3_present', msv));
+      } else {
+        saveLocal(true);
+      }
+      renderAll();
+    }
+
+    async function resetPresent() {
+      if (!state.isAdmin) return toast('Chỉ GV mới có quyền xóa điểm danh', 'err');
+      state.present = {};
+      if (state.mode === 'firebase' && fb.db) {
+        const { getDocs, collection, deleteDoc, doc } = fb.mod;
+        const snap = await getDocs(collection(fb.db, 'd21ktdt3_present'));
+        await Promise.all(snap.docs.map((d) => deleteDoc(doc(fb.db, 'd21ktdt3_present', d.id))));
+      } else {
+        saveLocal(true);
+      }
+      renderAll();
+    }
+
+    function renderQr(containerId, text, size) {
+      const box = document.getElementById(containerId);
+      box.innerHTML = '';
+      if (typeof QRCode === 'undefined') return;
+      new QRCode(box, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+    }
+
+    function renderQrBoxes() {
+      const url = buildStudentUrl(state.session, state.qr.tok, state.qr.exp);
+      const ttlSec = clampTtlSec(state.qr.ttlSec);
+      document.getElementById('teacherSessionCode').textContent = state.session;
+      document.getElementById('studentSessionLabel').textContent = state.session;
+      document.getElementById('teacherTokenLabel').textContent = `Token: ${state.qr.tok || '---'} • ${ttlSec}s`;
+      document.getElementById('shareLinkText').textContent = url;
+      document.getElementById('openStudentLinkBtn').href = url;
+
+      const ttlInput = document.getElementById('qrTtlInput');
+      if (document.activeElement !== ttlInput) ttlInput.value = String(ttlSec);
+      document.getElementById('strictExpiryToggle').checked = state.qr.strictExpiry !== false;
+
+      const isLocalFileOrLoopback =
+        window.location.protocol === 'file:' ||
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1';
+      document.getElementById('hostWarningText').classList.toggle('hidden', !isLocalFileOrLoopback);
+
+      document.querySelectorAll('.ttl-preset').forEach((btn) => {
+        const active = Number(btn.dataset.ttl) === ttlSec;
+        btn.className = active
+          ? 'ttl-preset rounded-lg border border-indigo-600 bg-indigo-600 px-2 py-1 text-xs font-semibold text-white'
+          : 'ttl-preset rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100';
+      });
+
+      if (url !== lastQrUrl) {
+        lastQrUrl = url;
+        renderQr('teacherQrBox', url, 118);
+      }
+      if (url !== lastSvQrUrl) {
+        lastSvQrUrl = url;
+        renderQr('studentQrBox', url, 160);
+      }
+    }
+
+    function updateCountdown() {
+      const now = Date.now();
+      const ttlMs = getTtlMs();
+      const rem = Math.max(0, (state.qr.exp || 0) - now);
+      const sec = (rem / 1000).toFixed(1);
+      const pct = Math.max(0, Math.min(100, (rem / ttlMs) * 100));
+
+      const statusEl = document.getElementById('qrRotateStatus');
+      const countEl = document.getElementById('qrCountdownText');
+      const barEl = document.getElementById('qrProgressBar');
+      const pauseBtn = document.getElementById('toggleRotateBtn');
+
+      if (state.qr.paused) {
+        statusEl.textContent = 'Đã tạm dừng';
+        pauseBtn.textContent = 'Tiếp tục xoay';
+        barEl.className = 'h-full bg-amber-500';
+      } else {
+        statusEl.textContent = `Đang xoay (${clampTtlSec(state.qr.ttlSec)}s)`;
+        pauseBtn.textContent = 'Tạm dừng xoay';
+        barEl.className = rem < 900 ? 'h-full bg-rose-500' : 'h-full bg-indigo-600';
+      }
+      countEl.textContent = `${sec}s`;
+      barEl.style.width = `${pct}%`;
+
+      const strict = state.qr.strictExpiry !== false;
+      const valid = isTokenValid(state.boundToken);
+      const badge = document.getElementById('studentTokenBadge');
+      const submitBtn = document.getElementById('studentSubmitBtn');
+
+      if (!strict) {
+        badge.textContent = `Tắt kiểm tra hạn • Token ${state.qr.tok || '---'}`;
+        badge.className = 'inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700';
+        submitBtn.disabled = false;
+      } else if (valid) {
+        badge.textContent = `QR còn hạn (${sec}s) • Token ${state.qr.tok || '---'}`;
+        badge.className = 'inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700';
+        submitBtn.disabled = false;
+      } else {
+        badge.textContent = `QR hết hạn (${clampTtlSec(state.qr.ttlSec)}s) — chờ mã mới`;
+        badge.className = 'inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700';
+        submitBtn.disabled = true;
+      }
+    }
+
+    function renderAll() {
+      const q = state.search.trim().toLowerCase();
+      const presentRows = [];
+      const absentRows = [];
+
+      for (const s of STUDENTS) {
+        const match = !q || s.msv.toLowerCase().includes(q) || s.name.toLowerCase().includes(q);
+        if (!match) continue;
+        if (state.present[s.msv]) presentRows.push({ ...s, ts: state.present[s.msv] });
+        else absentRows.push(s);
+      }
+      presentRows.sort((a, b) => b.ts - a.ts);
+
+      const totalPresent = Object.keys(state.present).length;
+      document.getElementById('statTotal').textContent = STUDENTS.length;
+      document.getElementById('statPresent').textContent = totalPresent;
+      document.getElementById('statAbsent').textContent = STUDENTS.length - totalPresent;
+      document.getElementById('presentBadge').textContent = presentRows.length;
+      document.getElementById('absentBadge').textContent = absentRows.length;
+
+      const pUl = document.getElementById('presentList');
+      pUl.innerHTML = presentRows.length
+        ? presentRows.map((r) => `
+            <li class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm">
+              <div class="min-w-0">
+                <p class="truncate font-semibold text-slate-900">${r.name}</p>
+                <p class="font-mono text-xs text-slate-500">${r.msv} • ${new Date(r.ts).toLocaleTimeString('vi-VN')}</p>
+              </div>
+              <button data-unmark="${r.msv}" class="shrink-0 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-700">Bỏ</button>
+            </li>`).join('')
+        : '<li class="px-4 py-8 text-center text-xs text-slate-400">Chưa có sinh viên điểm danh</li>';
+
+      const aUl = document.getElementById('absentList');
+      aUl.innerHTML = absentRows.length
+        ? absentRows.map((r) => `
+            <li class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm">
+              <div class="min-w-0">
+                <p class="truncate font-semibold text-slate-900">${r.name}</p>
+                <p class="font-mono text-xs text-slate-500">${r.msv}</p>
+              </div>
+              <button data-mark="${r.msv}" class="shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700">Điểm danh</button>
+            </li>`).join('')
+        : '<li class="px-4 py-8 text-center text-xs text-slate-400">Tất cả đã điểm danh</li>';
+
+      pUl.querySelectorAll('[data-unmark]').forEach((b) => b.addEventListener('click', () => unmarkPresent(b.dataset.unmark)));
+      aUl.querySelectorAll('[data-mark]').forEach((b) => b.addEventListener('click', async () => {
+        const res = await markPresent(b.dataset.mark);
+        toast(res.message, res.ok ? 'ok' : 'err');
+      }));
+
+      renderQrBoxes();
+      updateCountdown();
+    }
+
+    function exportCsv() {
+      const rows = [['STT', 'Mã sinh viên', 'Họ và tên', 'Trạng thái', 'Thời gian']];
+      STUDENTS.forEach((s, i) => {
+        const ts = state.present[s.msv];
+        rows.push([i + 1, s.msv, s.name, ts ? 'Đã điểm danh' : 'Chưa điểm danh', ts ? new Date(ts).toLocaleString('vi-VN') : '']);
+      });
+      const csv = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `diem-danh-D21KTDT3-${state.session}.csv`;
+      a.click();
+    }
+
+    function switchTab(tab) {
+      const isT = tab === 'teacher' && state.isAdmin;
+      document.getElementById('teacherView').classList.toggle('hidden', !isT);
+      document.getElementById('studentView').classList.toggle('hidden', isT);
+      document.getElementById('tabTeacherBtn').className = isT
+        ? 'rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white'
+        : 'rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200';
+      document.getElementById('tabStudentBtn').className = !isT
+        ? 'rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white'
+        : 'rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200';
+      if (!isT) document.getElementById('msvInput').focus();
+    }
+
+    async function initFirebase(cfg) {
+      const appMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+      const fsMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+      fb.mod = fsMod;
+      if (fb.unsubSession) fb.unsubSession();
+      if (fb.unsubQr) fb.unsubQr();
+      if (fb.unsubPresent) fb.unsubPresent();
+      fb.app = appMod.initializeApp(cfg, 'd21ktdt3_app');
+      fb.db = fsMod.getFirestore(fb.app);
+      state.mode = 'firebase';
+      document.getElementById('syncModeBtn').textContent = 'Chế độ: Firebase';
+
+      fb.unsubSession = fsMod.onSnapshot(fsMod.doc(fb.db, 'd21ktdt3_meta', 'session'), (snap) => {
+        if (snap.exists() && snap.data().code) {
+          state.session = snap.data().code;
+          renderQrBoxes();
+        }
+      });
+      fb.unsubQr = fsMod.onSnapshot(fsMod.doc(fb.db, 'd21ktdt3_meta', 'qr_token'), (snap) => {
+        if (snap.exists()) {
+          const d = snap.data();
+          state.qr = {
+            tok: d.tok || '',
+            prevTok: d.prevTok || '',
+            exp: Number(d.exp || 0),
+            prevExp: Number(d.prevExp || 0),
+            paused: Boolean(d.paused),
+            ttlSec: clampTtlSec(d.ttlSec ?? 20),
+            strictExpiry: d.strictExpiry !== undefined ? Boolean(d.strictExpiry) : true,
+          };
+          renderQrBoxes();
+          updateCountdown();
+        }
+      });
+      fb.unsubPresent = fsMod.onSnapshot(fsMod.collection(fb.db, 'd21ktdt3_present'), (snap) => {
+        const next = {};
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          if (d.msv) next[d.msv] = d.ts || Date.now();
+        });
+        state.present = next;
+        renderAll();
+      });
+    }
+
+    async function initStorage() {
+      loadLocal();
+      if (!state.session) state.session = genSessionCode();
+      if (!state.qr.tok) await rotateQr(false, 20);
+      else saveLocal(false);
+
+      if ('BroadcastChannel' in window) {
+        channel = new BroadcastChannel('d21ktdt3_v2_sync');
+        channel.onmessage = () => {
+          if (state.mode === 'local') {
+            loadLocal();
+            renderAll();
+          }
+        };
+      }
+      window.addEventListener('storage', (e) => {
+        if (state.mode === 'local' && [KEYS.PRESENT, KEYS.SESSION, KEYS.QR_TOKEN].includes(e.key)) {
+          loadLocal();
+          renderAll();
+        }
+      });
+
+      const fbDisabled = localStorage.getItem(KEYS.FB_DISABLED) === '1';
+      if (!fbDisabled) {
+        const savedCfg = localStorage.getItem(KEYS.FB_CONFIG);
+        let cfgToUse = DEFAULT_FIREBASE_CONFIG;
+        if (savedCfg) {
+          try { cfgToUse = JSON.parse(savedCfg); } catch { cfgToUse = DEFAULT_FIREBASE_CONFIG; }
+        }
+        try {
+          await initFirebase(cfgToUse);
+        } catch {
+          state.mode = 'local';
+          document.getElementById('syncModeBtn').textContent = 'Chế độ: Local';
+        }
+      }
+    }
+
+    // Bind sự kiện
+    document.getElementById('tabTeacherBtn').addEventListener('click', () => switchTab('teacher'));
+    document.getElementById('tabStudentBtn').addEventListener('click', () => switchTab('student'));
+    document.getElementById('unlockAdminBtn').addEventListener('click', requestAdminUnlock);
+    document.getElementById('lockAdminBtn').addEventListener('click', () => {
+      state.isAdmin = false;
+      sessionStorage.removeItem(KEYS.ADMIN_AUTH);
+      applyAdminUi();
+      toast('Đã khóa chế độ quản lý', 'info');
+    });
+    document.getElementById('changePinBtn').addEventListener('click', () => {
+      const nextPin = prompt('Nhập mã PIN GV mới (4-12 ký tự):');
+      if (!nextPin || nextPin.trim().length < 4) return toast('PIN tối thiểu 4 ký tự', 'err');
+      localStorage.setItem(KEYS.ADMIN_PIN, nextPin.trim());
+      toast('Đã đổi mã PIN GV', 'ok');
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+    document.getElementById('newSessionBtn').addEventListener('click', async () => { await rotateQr(true); toast('Đã tạo phiên mới', 'ok'); });
+    document.getElementById('resetAttendanceBtn').addEventListener('click', async () => { await resetPresent(); toast('Đã xóa điểm danh', 'info'); });
+    document.getElementById('searchInput').addEventListener('input', (e) => { state.search = e.target.value; renderAll(); });
+
+    document.getElementById('toggleRotateBtn').addEventListener('click', async () => {
+      state.qr.paused = !state.qr.paused;
+      if (!state.qr.paused && Date.now() >= state.qr.exp) {
+        await rotateQr(false);
+      } else {
+        await persistQr();
+        updateCountdown();
+      }
+      toast(state.qr.paused ? 'Đã tạm dừng xoay QR' : 'Đã tiếp tục xoay QR', 'info');
+    });
+
+    document.getElementById('strictExpiryToggle').addEventListener('change', async (e) => {
+      state.qr.strictExpiry = e.target.checked;
+      await persistQr();
+      updateCountdown();
+      toast(e.target.checked ? 'Đã bật kiểm tra hạn QR' : 'Đã tắt kiểm tra hạn QR', 'info');
+    });
+
+    document.querySelectorAll('.ttl-preset').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const sec = clampTtlSec(btn.dataset.ttl);
+        await rotateQr(false, sec);
+        toast(`Đã đổi chu kỳ QR thành ${sec}s`, 'ok');
+      });
+    });
+
+    document.getElementById('applyTtlBtn').addEventListener('click', async () => {
+      const sec = clampTtlSec(document.getElementById('qrTtlInput').value);
+      await rotateQr(false, sec);
+      toast(`Đã áp dụng chu kỳ QR ${sec}s`, 'ok');
+    });
+
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      const url = buildStudentUrl(state.session, state.qr.tok, state.qr.exp);
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast('Đã copy link nhập MSV', 'ok');
+    });
+
+    document.getElementById('studentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('msvInput');
+      const res = await markPresent(input.value);
+      const msg = document.getElementById('studentMsg');
+      msg.classList.remove('hidden');
+      msg.textContent = res.message;
+      msg.className = 'mt-4 rounded-xl px-4 py-3 text-center text-xs font-semibold ' +
+        (res.ok ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : 'border border-rose-200 bg-rose-50 text-rose-800');
+      toast(res.message, res.ok ? 'ok' : 'err');
+      if (res.ok) { input.value = ''; input.focus(); }
+    });
+
+    document.getElementById('scanQrBtn').addEventListener('click', () => {
+      const box = document.getElementById('qrReaderBox');
+      if (scanner) {
+        scanner.stop().catch(() => {});
+        scanner = null;
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      scanner = new Html5Qrcode('qrReaderBox');
+      scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 200 }, async (txt) => {
+        try {
+          const u = new URL(txt);
+          const s = u.searchParams.get('session');
+          const t = u.searchParams.get('tok');
+          const exp = Number(u.searchParams.get('exp') || 0);
+          if (t) state.boundToken = t.trim().toUpperCase();
+          if (exp) state.boundExp = exp;
+          if (s) state.session = s.trim();
+        } catch {}
+        scanner.stop().catch(() => {});
+        scanner = null;
+        box.classList.add('hidden');
+        renderQrBoxes();
+        updateCountdown();
+        toast('Đã quét QR', 'ok');
+      }, () => {}).catch(() => toast('Không mở được camera', 'err'));
+    });
+
+    // Firebase modal
+    const fbModal = document.getElementById('fbModal');
+    document.getElementById('syncModeBtn').addEventListener('click', () => {
+      document.getElementById('fbConfigInput').value = localStorage.getItem(KEYS.FB_CONFIG) || JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+      fbModal.classList.remove('hidden');
+      fbModal.classList.add('flex');
+    });
+    document.getElementById('closeFbModalBtn').addEventListener('click', () => { fbModal.classList.add('hidden'); fbModal.classList.remove('flex'); });
+    document.getElementById('useLocalBtn').addEventListener('click', () => {
+      localStorage.setItem(KEYS.FB_DISABLED, '1');
+      localStorage.removeItem(KEYS.FB_CONFIG);
+      state.mode = 'local';
+      document.getElementById('syncModeBtn').textContent = 'Chế độ: Local';
+      fbModal.classList.add('hidden');
+      fbModal.classList.remove('flex');
+      loadLocal();
+      renderAll();
+      toast('Đã chuyển sang Local', 'info');
+    });
+    document.getElementById('saveFbBtn').addEventListener('click', async () => {
+      try {
+        const cfg = JSON.parse(document.getElementById('fbConfigInput').value.trim());
+        localStorage.removeItem(KEYS.FB_DISABLED);
+        localStorage.setItem(KEYS.FB_CONFIG, JSON.stringify(cfg));
+        await initFirebase(cfg);
+        fbModal.classList.add('hidden');
+        fbModal.classList.remove('flex');
+        toast('Đã kết nối Firebase', 'ok');
+      } catch {
+        toast('JSON firebaseConfig không hợp lệ', 'err');
+      }
+    });
+
+    // Khởi tạo
+    const qp = new URLSearchParams(window.location.search);
+    const qpView = qp.get('view');
+    const qpSession = qp.get('session');
+    const qpToken = qp.get('tok');
+    const qpExp = Number(qp.get('exp') || 0);
+    if (qpToken) state.boundToken = qpToken.trim().toUpperCase();
+    if (qpExp) state.boundExp = qpExp;
+
+    state.isAdmin = qpView !== 'sv' && sessionStorage.getItem(KEYS.ADMIN_AUTH) === '1';
+
+    await initStorage();
+    if (qpSession) state.session = qpSession.trim();
+    applyAdminUi();
+    renderAll();
+
+    if (qpView === 'sv' || qpSession || !state.isAdmin) switchTab('student');
+
+    setInterval(async () => {
+      updateCountdown();
+      if (!state.qr.paused && state.qr.exp && Date.now() >= state.qr.exp) {
+        if (state.isAdmin && (state.mode === 'local' || document.getElementById('teacherView').offsetParent !== null)) {
+          await rotateQr(false);
+        }
+      }
+    }, 100);
+  </script>
+</body>
+</html>
