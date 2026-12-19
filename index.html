@@ -322,23 +322,46 @@
     let lastSvQrUrl = '';
     let rotating = false;
     let toastTimer = null;
+    let pinLoadedFromRemote = false;
 
     function getAdminPin() {
       return localStorage.getItem(KEYS.ADMIN_PIN) || '2026';
     }
 
+    async function fetchRemoteAdminPin() {
+      if (state.mode !== 'firebase' || !fb.db || !fb.mod) return null;
+      try {
+        const { doc, getDoc } = fb.mod;
+        const snap = await getDoc(doc(fb.db, 'd21ktdt3_meta', 'admin_pin'));
+        if (snap.exists() && snap.data()?.pin) {
+          const remotePin = String(snap.data().pin).trim();
+          if (remotePin) {
+            localStorage.setItem(KEYS.ADMIN_PIN, remotePin);
+            pinLoadedFromRemote = true;
+            return remotePin;
+          }
+        }
+      } catch {}
+      return null;
+    }
+
     async function setAdminPin(nextPin) {
       const clean = String(nextPin || '').trim();
       localStorage.setItem(KEYS.ADMIN_PIN, clean);
-      if (state.mode === 'firebase' && fb.db) {
+      pinLoadedFromRemote = true;
+      if (channel) channel.postMessage({ type: 'PIN_SYNC', pin: clean });
+
+      if (state.mode === 'firebase' && fb.db && fb.mod) {
         try {
           const { doc, setDoc } = fb.mod;
-          await setDoc(doc(fb.db, 'd21ktdt3_meta', 'admin_pin'), { pin: clean, updatedAt: Date.now() });
+          await setDoc(doc(fb.db, 'd21ktdt3_meta', 'admin_pin'), { pin: clean, updatedAt: Date.now() }, { merge: true });
+          return true;
         } catch {
-          toast('Đã đổi PIN trên máy, chưa ghi được lên Firebase', 'err');
+          toast('Đã đổi PIN trên máy, nhưng Firestore từ chối ghi (kiểm tra Rules)', 'err');
+          return false;
         }
       }
-      if (channel) channel.postMessage({ type: 'PIN_SYNC', pin: clean });
+      return true;
     }
 
     function applyAdminUi() {
@@ -350,8 +373,11 @@
       }
     }
 
-    function requestAdminUnlock() {
-      const entered = prompt('Nhập mã PIN quản lý (mặc định: 2026):');
+    async function requestAdminUnlock() {
+      if (state.mode === 'firebase' && !pinLoadedFromRemote) {
+        await fetchRemoteAdminPin();
+      }
+      const entered = prompt('Nhập mã PIN quản lý:');
       if (entered === null) return;
       if (entered.trim() === getAdminPin()) {
         state.isAdmin = true;
@@ -709,12 +735,13 @@
       fb.unsubPin = fsMod.onSnapshot(fsMod.doc(fb.db, 'd21ktdt3_meta', 'admin_pin'), (snap) => {
         if (snap.exists() && snap.data().pin) {
           const remotePin = String(snap.data().pin).trim();
+          pinLoadedFromRemote = true;
           if (remotePin && remotePin !== getAdminPin()) {
             localStorage.setItem(KEYS.ADMIN_PIN, remotePin);
             toast('Đã đồng bộ mã PIN GV mới từ hệ thống', 'info');
           }
         }
-      });
+      }, () => {});
       fb.unsubQr = fsMod.onSnapshot(fsMod.doc(fb.db, 'd21ktdt3_meta', 'qr_token'), (snap) => {
         if (snap.exists()) {
           const d = snap.data();
@@ -793,8 +820,8 @@
     document.getElementById('changePinBtn').addEventListener('click', async () => {
       const nextPin = prompt('Nhập mã PIN GV mới (4-12 ký tự):');
       if (!nextPin || nextPin.trim().length < 4) return toast('PIN tối thiểu 4 ký tự', 'err');
-      await setAdminPin(nextPin.trim());
-      toast('Đã đổi và đồng bộ mã PIN GV', 'ok');
+      const ok = await setAdminPin(nextPin.trim());
+      if (ok) toast('Đã đổi và đồng bộ mã PIN GV', 'ok');
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
