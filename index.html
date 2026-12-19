@@ -24,7 +24,7 @@
         </div>
       </div>
 
-      <div id="adminControls" class="flex flex-wrap items-center gap-1.5">
+      <div id="adminControls" class="hidden flex-wrap items-center gap-1.5">
         <button id="tabTeacherBtn" type="button" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white">Quản lý</button>
         <button id="tabStudentBtn" type="button" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">Nhập MSV</button>
         <button id="syncModeBtn" type="button" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Chế độ: Local</button>
@@ -32,17 +32,16 @@
         <button id="lockAdminBtn" type="button" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100">Khóa GV</button>
       </div>
 
-      <div id="studentBadgeBar" class="hidden items-center gap-2">
-        <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">Chế độ sinh viên</span>
+      <div id="studentBadgeBar" class="flex items-center gap-2">
+        <span class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Chế độ sinh viên</span>
         <button id="unlockAdminBtn" type="button" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50">GV</button>
       </div>
     </div>
   </header>
 
   <main class="mx-auto max-w-6xl px-4 py-5">
-    <!-- MÀN HÌNH QUẢN LÝ (GIẢNG VIÊN / LỚP TRƯỞNG) -->
-    <section id="teacherView" class="space-y-4">
-      <!-- Thống kê nhanh -->
+    <!-- MÀN HÌNH QUẢN LÝ (GIẢNG VIÊN) -->
+    <section id="teacherView" class="hidden space-y-4">
       <div class="grid grid-cols-3 gap-3">
         <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Sĩ số</p>
@@ -58,7 +57,6 @@
         </div>
       </div>
 
-      <!-- Thẻ QR xoay vòng + Tùy chỉnh chu kỳ + Link mở trang nhập MSV -->
       <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -69,18 +67,16 @@
                 <span id="teacherTokenLabel" class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">Token: ---</span>
               </div>
 
-              <!-- Đếm ngược chu kỳ QR -->
               <div class="mt-2 max-w-sm">
                 <div class="flex items-center justify-between text-xs font-semibold">
-                  <span id="qrRotateStatus" class="text-slate-700">Đang xoay (20s)</span>
-                  <span id="qrCountdownText" class="font-mono text-indigo-600">20.0s</span>
+                  <span id="qrRotateStatus" class="text-slate-700">Đang xoay (3s)</span>
+                  <span id="qrCountdownText" class="font-mono text-indigo-600">3.0s</span>
                 </div>
                 <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-200">
                   <div id="qrProgressBar" class="h-full w-full bg-indigo-600"></div>
                 </div>
               </div>
 
-              <!-- Tùy chỉnh thời gian hiện QR -->
               <div class="mt-3 flex flex-wrap items-center gap-1.5">
                 <span class="text-xs font-semibold text-slate-500">Chu kỳ QR:</span>
                 <button type="button" data-ttl="3" class="ttl-preset rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">3s</button>
@@ -88,12 +84,11 @@
                 <button type="button" data-ttl="10" class="ttl-preset rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">10s</button>
                 <button type="button" data-ttl="15" class="ttl-preset rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">15s</button>
                 <button type="button" data-ttl="30" class="ttl-preset rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">30s</button>
-                <input id="qrTtlInput" type="number" min="2" max="300" value="20"
+                <input id="qrTtlInput" type="number" min="2" max="300" value="3"
                   class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center font-mono text-xs font-semibold" />
                 <button id="applyTtlBtn" type="button" class="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700">Đổi chu kỳ</button>
               </div>
 
-              <!-- Link mở trang nhập MSV khi quét QR -->
               <div class="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/70 p-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-xs font-bold text-indigo-900">Link nhập MSV (mở khi quét QR):</span>
@@ -104,7 +99,7 @@
                 </div>
                 <p id="shareLinkText" class="mt-1 truncate font-mono text-[11px] text-slate-600"></p>
                 <p id="hostWarningText" class="mt-1.5 hidden rounded-lg bg-amber-100 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900">
-                  Cảnh báo: Bạn đang mở bằng file:// hoặc localhost. Điện thoại quét QR sẽ không truy cập được link này — hãy host lên HTTPS (GitHub Pages / Netlify).
+                  Cảnh báo: Bạn đang mở bằng file:// hoặc localhost. Điện thoại quét QR sẽ không truy cập được link này — hãy host lên HTTPS (GitHub Pages).
                 </p>
               </div>
             </div>
@@ -123,16 +118,14 @@
         </div>
       </div>
 
-      <!-- Tìm kiếm -->
       <div class="flex items-center gap-3">
         <input id="searchInput" type="text" placeholder="Tìm theo MSV hoặc họ tên..."
           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-sm focus:border-indigo-500 focus:outline-none" />
       </div>
 
-      <!-- 2 CỘT: ĐÃ ĐIỂM DANH & CHƯA ĐIỂM DANH -->
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div class="rounded-2xl border border-emerald-200 bg-white shadow-sm">
-          <div class="flex items-center justify-between border-b border-emerald-100 bg-emerald-50/70 px-4 py-3 rounded-t-2xl">
+          <div class="flex items-center justify-between rounded-t-2xl border-b border-emerald-100 bg-emerald-50/70 px-4 py-3">
             <h2 class="text-sm font-bold text-emerald-900">Đã điểm danh</h2>
             <span id="presentBadge" class="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">0</span>
           </div>
@@ -140,7 +133,7 @@
         </div>
 
         <div class="rounded-2xl border border-amber-200 bg-white shadow-sm">
-          <div class="flex items-center justify-between border-b border-amber-100 bg-amber-50/70 px-4 py-3 rounded-t-2xl">
+          <div class="flex items-center justify-between rounded-t-2xl border-b border-amber-100 bg-amber-50/70 px-4 py-3">
             <h2 class="text-sm font-bold text-amber-900">Chưa điểm danh</h2>
             <span id="absentBadge" class="rounded-full bg-amber-600 px-2.5 py-0.5 text-xs font-bold text-white">61</span>
           </div>
@@ -149,8 +142,8 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH SINH VIÊN (CHỈ NHẬP MSV) -->
-    <section id="studentView" class="hidden">
+    <!-- MÀN HÌNH SINH VIÊN -->
+    <section id="studentView">
       <div class="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div class="text-center">
           <p class="text-xs font-semibold text-indigo-600">D21KTDT3 • Phiên <span id="studentSessionLabel">---</span></p>
@@ -197,7 +190,7 @@
         <button id="closeFbModalBtn" type="button" class="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100">✕</button>
       </div>
       <p class="mt-1 text-xs text-slate-500">Đã cấu hình sẵn cho <code>diem-danh-d21ktdt3</code>. Có thể ghi đè JSON nếu cần, hoặc bấm Dùng Local để ngắt đồng bộ.</p>
-      <textarea id="fbConfigInput" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'
+      <textarea id="fbConfigInput" rows="7"
         class="mt-3 w-full rounded-xl border border-slate-300 p-3 font-mono text-xs focus:border-indigo-500 focus:outline-none"></textarea>
       <div class="mt-4 flex justify-end gap-2">
         <button id="useLocalBtn" type="button" class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Dùng Local</button>
@@ -294,14 +287,15 @@
       FB_DISABLED: 'd21ktdt3_v2_fb_disabled',
       ADMIN_PIN: 'd21ktdt3_v2_admin_pin',
       ADMIN_AUTH: 'd21ktdt3_v2_admin_auth',
+      DEVICE_CLAIMED: 'd21ktdt3_v2_device_claimed_',
+      QR_UNLOCKED: 'd21ktdt3_v2_qr_unlocked_',
     };
 
     const clampTtlSec = (v) => {
       const n = Number(v);
-      if (!Number.isFinite(n)) return 20;
+      if (!Number.isFinite(n)) return 3;
       return Math.max(2, Math.min(300, Math.round(n)));
     };
-
     const genSessionCode = () => 'D21-' + Math.random().toString(36).slice(2, 6).toUpperCase();
     const genToken = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -313,7 +307,8 @@
       search: '',
       boundToken: '',
       boundExp: 0,
-      qr: { tok: '', prevTok: '', exp: 0, prevExp: 0, paused: false, ttlSec: 20, strictExpiry: true },
+      qrUnlockedForSession: false,
+      qr: { tok: '', prevTok: '', exp: 0, prevExp: 0, paused: false, ttlSec: 3, strictExpiry: true },
     };
     const fb = { app: null, db: null, unsubSession: null, unsubQr: null, unsubPresent: null, unsubPin: null, mod: null };
     let channel = null;
@@ -323,6 +318,64 @@
     let rotating = false;
     let toastTimer = null;
     let pinLoadedFromRemote = false;
+
+    const getTtlMs = () => clampTtlSec(state.qr.ttlSec) * 1000;
+
+    function buildStudentUrl(sessionCode, tok, exp) {
+      const u = new URL(window.location.href);
+      u.searchParams.set('view', 'sv');
+      u.searchParams.set('session', sessionCode || '');
+      u.searchParams.set('tok', tok || '');
+      u.searchParams.set('exp', String(exp || 0));
+      return u.toString();
+    }
+
+    function toast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed bottom-5 right-5 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold text-white shadow-lg ' +
+        (type === 'ok' ? 'bg-emerald-600' : type === 'err' ? 'bg-rose-600' : 'bg-slate-900');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function getCookie(name) {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.$?*|{}()[\]\\/+^]/g, '\\$&') + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    function setCookie(name, value, days = 7) {
+      document.cookie = `${name}=${encodeURIComponent(value)}; max-age=${days * 86400}; path=/; SameSite=Lax`;
+    }
+
+    function hasDeviceClaimedSession(sessionCode) {
+      if (!sessionCode) return false;
+      const key = KEYS.DEVICE_CLAIMED + sessionCode;
+      return Boolean(localStorage.getItem(key) || getCookie(key));
+    }
+
+    function markDeviceClaimedSession(sessionCode, msv) {
+      if (!sessionCode) return;
+      const key = KEYS.DEVICE_CLAIMED + sessionCode;
+      const payload = `${msv}|${Date.now()}`;
+      try { localStorage.setItem(key, payload); } catch {}
+      setCookie(key, payload, 7);
+    }
+
+    function hasQrUnlockedSession(sessionCode) {
+      if (!sessionCode) return false;
+      const key = KEYS.QR_UNLOCKED + sessionCode;
+      return Boolean(sessionStorage.getItem(key) || localStorage.getItem(key) || getCookie(key));
+    }
+
+    function unlockQrForSession(sessionCode) {
+      if (!sessionCode) return;
+      const key = KEYS.QR_UNLOCKED + sessionCode;
+      state.qrUnlockedForSession = true;
+      try { sessionStorage.setItem(key, '1'); } catch {}
+      try { localStorage.setItem(key, '1'); } catch {}
+      setCookie(key, '1', 2);
+    }
 
     function getAdminPin() {
       return localStorage.getItem(KEYS.ADMIN_PIN) || '2026';
@@ -350,7 +403,6 @@
       localStorage.setItem(KEYS.ADMIN_PIN, clean);
       pinLoadedFromRemote = true;
       if (channel) channel.postMessage({ type: 'PIN_SYNC', pin: clean });
-
       if (state.mode === 'firebase' && fb.db && fb.mod) {
         try {
           const { doc, setDoc } = fb.mod;
@@ -365,18 +417,17 @@
     }
 
     function applyAdminUi() {
-      document.getElementById('adminControls').classList.toggle('hidden', !state.isAdmin);
-      document.getElementById('studentBadgeBar').classList.toggle('hidden', state.isAdmin);
-      document.getElementById('studentBadgeBar').classList.toggle('flex', !state.isAdmin);
-      if (!state.isAdmin) {
-        switchTab('student');
-      }
+      const adminControls = document.getElementById('adminControls');
+      const badgeBar = document.getElementById('studentBadgeBar');
+      adminControls.classList.toggle('hidden', !state.isAdmin);
+      adminControls.classList.toggle('flex', state.isAdmin);
+      badgeBar.classList.toggle('hidden', state.isAdmin);
+      badgeBar.classList.toggle('flex', !state.isAdmin);
+      if (!state.isAdmin) switchTab('student');
     }
 
     async function requestAdminUnlock() {
-      if (state.mode === 'firebase' && !pinLoadedFromRemote) {
-        await fetchRemoteAdminPin();
-      }
+      if (state.mode === 'firebase' && !pinLoadedFromRemote) await fetchRemoteAdminPin();
       const entered = prompt('Nhập mã PIN quản lý:');
       if (entered === null) return;
       if (entered.trim() === getAdminPin()) {
@@ -384,7 +435,8 @@
         sessionStorage.setItem(KEYS.ADMIN_AUTH, '1');
         applyAdminUi();
         switchTab('teacher');
-        toast('Đã mở khóa quyền quản lý', 'ok');
+        renderAll();
+        toast('Đã mở khóa quyền GV', 'ok');
       } else {
         toast('Sai mã PIN quản lý', 'err');
       }
@@ -394,30 +446,7 @@
       state.isAdmin = false;
       sessionStorage.removeItem(KEYS.ADMIN_AUTH);
       applyAdminUi();
-      toast('Đã khóa quyền quản lý', 'info');
-    }
-
-    function toast(msg, type = 'info') {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.className = 'fixed bottom-5 right-5 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold text-white shadow-lg ' +
-        (type === 'ok' ? 'bg-emerald-600' : type === 'err' ? 'bg-rose-600' : 'bg-slate-900');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
-    }
-
-    function getTtlMs() {
-      return clampTtlSec(state.qr.ttlSec) * 1000;
-    }
-
-    function buildStudentUrl(session, tok, exp) {
-      const u = new URL(window.location.href);
-      u.search = '';
-      u.searchParams.set('view', 'sv');
-      u.searchParams.set('session', session);
-      if (tok) u.searchParams.set('tok', tok);
-      if (exp) u.searchParams.set('exp', String(exp));
-      return u.toString();
+      toast('Đã khóa quyền GV', 'info');
     }
 
     function loadLocal() {
@@ -432,7 +461,7 @@
             exp: Number(q.exp || 0),
             prevExp: Number(q.prevExp || 0),
             paused: Boolean(q.paused),
-            ttlSec: clampTtlSec(q.ttlSec ?? 20),
+            ttlSec: clampTtlSec(q.ttlSec ?? 3),
             strictExpiry: q.strictExpiry !== undefined ? Boolean(q.strictExpiry) : true,
           };
         }
@@ -486,6 +515,7 @@
 
     function isTokenValid(tok) {
       if (state.qr.strictExpiry === false) return true;
+      if (state.qrUnlockedForSession || hasQrUnlockedSession(state.session)) return true;
       const now = Date.now();
       const cur = String(tok || '').trim().toUpperCase();
       if (!cur) return Boolean(state.qr.tok && now <= state.qr.exp + QR_GRACE_MS);
@@ -496,6 +526,9 @@
     }
 
     async function markPresent(msv) {
+      if (!state.isAdmin && hasDeviceClaimedSession(state.session)) {
+        return { ok: false, message: `Thiết bị này đã điểm danh cho phiên ${state.session} rồi (mỗi máy chỉ 1 lần).` };
+      }
       if (!isTokenValid(state.boundToken)) {
         return { ok: false, message: `Mã QR đã hết hạn (${clampTtlSec(state.qr.ttlSec)}s), hãy quét mã mới!` };
       }
@@ -514,6 +547,7 @@
       } else {
         saveLocal(true);
       }
+      if (!state.isAdmin) markDeviceClaimedSession(state.session, clean);
       renderAll();
       return { ok: true, message: `Đã điểm danh: ${clean} — ${STUDENT_MAP.get(clean)}` };
     }
@@ -563,11 +597,8 @@
       if (document.activeElement !== ttlInput) ttlInput.value = String(ttlSec);
       document.getElementById('strictExpiryToggle').checked = state.qr.strictExpiry !== false;
 
-      const isLocalFileOrLoopback =
-        window.location.protocol === 'file:' ||
-        window.location.hostname === 'localhost' ||
-        window.location.hostname === '127.0.0.1';
-      document.getElementById('hostWarningText').classList.toggle('hidden', !isLocalFileOrLoopback);
+      const isLocal = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      document.getElementById('hostWarningText').classList.toggle('hidden', !isLocal);
 
       document.querySelectorAll('.ttl-preset').forEach((btn) => {
         const active = Number(btn.dataset.ttl) === ttlSec;
@@ -611,20 +642,28 @@
       barEl.style.width = `${pct}%`;
 
       const strict = state.qr.strictExpiry !== false;
+      const unlocked = state.qrUnlockedForSession || hasQrUnlockedSession(state.session);
+      const claimed = !state.isAdmin && hasDeviceClaimedSession(state.session);
       const valid = isTokenValid(state.boundToken);
       const badge = document.getElementById('studentTokenBadge');
       const submitBtn = document.getElementById('studentSubmitBtn');
 
-      if (!strict) {
-        badge.textContent = `Tắt kiểm tra hạn • Token ${state.qr.tok || '---'}`;
-        badge.className = 'inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700';
+      if (claimed) {
+        badge.textContent = `Máy này đã điểm danh phiên ${state.session}`;
+        badge.className = 'inline-flex items-center rounded-full border border-slate-300 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700';
+        submitBtn.disabled = true;
+      } else if (!strict || unlocked) {
+        badge.textContent = unlocked
+          ? `Đã mở khóa từ QR • Nhập MSV thoải mái (QR đổi ${clampTtlSec(state.qr.ttlSec)}s)`
+          : `Tắt kiểm tra hạn • Token ${state.qr.tok || '---'}`;
+        badge.className = 'inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700';
         submitBtn.disabled = false;
       } else if (valid) {
         badge.textContent = `QR còn hạn (${sec}s) • Token ${state.qr.tok || '---'}`;
         badge.className = 'inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700';
         submitBtn.disabled = false;
       } else {
-        badge.textContent = `QR hết hạn (${clampTtlSec(state.qr.ttlSec)}s) — chờ mã mới`;
+        badge.textContent = `QR hết hạn (${clampTtlSec(state.qr.ttlSec)}s) — quét QR để mở khóa`;
         badge.className = 'inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700';
         submitBtn.disabled = true;
       }
@@ -634,7 +673,6 @@
       const q = state.search.trim().toLowerCase();
       const presentRows = [];
       const absentRows = [];
-
       for (const s of STUDENTS) {
         const match = !q || s.msv.toLowerCase().includes(q) || s.name.toLowerCase().includes(q);
         if (!match) continue;
@@ -719,9 +757,7 @@
       if (fb.unsubQr) fb.unsubQr();
       if (fb.unsubPresent) fb.unsubPresent();
       if (fb.unsubPin) fb.unsubPin();
-      if (!fb.app) {
-        fb.app = appMod.initializeApp(cfg, 'd21ktdt3_app');
-      }
+      if (!fb.app) fb.app = appMod.initializeApp(cfg, 'd21ktdt3_app');
       fb.db = fsMod.getFirestore(fb.app);
       state.mode = 'firebase';
       document.getElementById('syncModeBtn').textContent = 'Chế độ: Firebase';
@@ -731,7 +767,7 @@
           state.session = snap.data().code;
           renderQrBoxes();
         }
-      });
+      }, () => {});
       fb.unsubPin = fsMod.onSnapshot(fsMod.doc(fb.db, 'd21ktdt3_meta', 'admin_pin'), (snap) => {
         if (snap.exists() && snap.data().pin) {
           const remotePin = String(snap.data().pin).trim();
@@ -751,13 +787,13 @@
             exp: Number(d.exp || 0),
             prevExp: Number(d.prevExp || 0),
             paused: Boolean(d.paused),
-            ttlSec: clampTtlSec(d.ttlSec ?? 20),
+            ttlSec: clampTtlSec(d.ttlSec ?? 3),
             strictExpiry: d.strictExpiry !== undefined ? Boolean(d.strictExpiry) : true,
           };
           renderQrBoxes();
           updateCountdown();
         }
-      });
+      }, () => {});
       fb.unsubPresent = fsMod.onSnapshot(fsMod.collection(fb.db, 'd21ktdt3_present'), (snap) => {
         const next = {};
         snap.forEach((docSnap) => {
@@ -766,13 +802,13 @@
         });
         state.present = next;
         renderAll();
-      });
+      }, () => {});
     }
 
     async function initStorage() {
       loadLocal();
       if (!state.session) state.session = genSessionCode();
-      if (!state.qr.tok) await rotateQr(false, 20);
+      if (!state.qr.tok) await rotateQr(false, 3);
       else saveLocal(false);
 
       if ('BroadcastChannel' in window) {
@@ -782,10 +818,7 @@
             localStorage.setItem(KEYS.ADMIN_PIN, String(ev.data.pin).trim());
             return;
           }
-          if (state.mode === 'local') {
-            loadLocal();
-            renderAll();
-          }
+          if (state.mode === 'local') { loadLocal(); renderAll(); }
         };
       }
       window.addEventListener('storage', (e) => {
@@ -796,16 +829,13 @@
         }
       });
 
-      const fbDisabled = localStorage.getItem(KEYS.FB_DISABLED) === '1';
-      if (!fbDisabled) {
-        const savedCfg = localStorage.getItem(KEYS.FB_CONFIG);
+      if (localStorage.getItem(KEYS.FB_DISABLED) !== '1') {
         let cfgToUse = DEFAULT_FIREBASE_CONFIG;
+        const savedCfg = localStorage.getItem(KEYS.FB_CONFIG);
         if (savedCfg) {
           try { cfgToUse = JSON.parse(savedCfg); } catch { cfgToUse = DEFAULT_FIREBASE_CONFIG; }
         }
-        try {
-          await initFirebase(cfgToUse);
-        } catch {
+        try { await initFirebase(cfgToUse); } catch {
           state.mode = 'local';
           document.getElementById('syncModeBtn').textContent = 'Chế độ: Local';
         }
@@ -831,12 +861,8 @@
 
     document.getElementById('toggleRotateBtn').addEventListener('click', async () => {
       state.qr.paused = !state.qr.paused;
-      if (!state.qr.paused && Date.now() >= state.qr.exp) {
-        await rotateQr(false);
-      } else {
-        await persistQr();
-        updateCountdown();
-      }
+      if (!state.qr.paused && Date.now() >= state.qr.exp) await rotateQr(false);
+      else { await persistQr(); updateCountdown(); }
       toast(state.qr.paused ? 'Đã tạm dừng xoay QR' : 'Đã tiếp tục xoay QR', 'info');
     });
 
@@ -904,17 +930,17 @@
           if (t) state.boundToken = t.trim().toUpperCase();
           if (exp) state.boundExp = exp;
           if (s) state.session = s.trim();
+          unlockQrForSession(state.session);
         } catch {}
         scanner.stop().catch(() => {});
         scanner = null;
         box.classList.add('hidden');
         renderQrBoxes();
         updateCountdown();
-        toast('Đã quét QR', 'ok');
+        toast('Đã quét QR — bạn có thể nhập MSV thoải mái', 'ok');
       }, () => {}).catch(() => toast('Không mở được camera', 'err'));
     });
 
-    // Firebase modal
     const fbModal = document.getElementById('fbModal');
     document.getElementById('syncModeBtn').addEventListener('click', () => {
       document.getElementById('fbConfigInput').value = localStorage.getItem(KEYS.FB_CONFIG) || JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
@@ -960,9 +986,9 @@
 
     await initStorage();
     if (qpSession) state.session = qpSession.trim();
+    if (qpToken || qpView === 'sv') unlockQrForSession(state.session);
     applyAdminUi();
     renderAll();
-
     if (qpView === 'sv' || qpSession || !state.isAdmin) switchTab('student');
 
     setInterval(async () => {
