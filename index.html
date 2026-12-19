@@ -20,7 +20,7 @@
         <span class="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-bold text-white">D21KTDT3</span>
         <div>
           <h1 class="text-sm font-bold text-slate-900">Điểm danh QR &amp; MSV</h1>
-          <p class="text-[11px] text-slate-500">Đại cương về quản lý điều hành và khởi nghiệp</p>
+          <p class="text-[11px] text-slate-500">Điểm danh</p>
         </div>
       </div>
 
@@ -313,18 +313,9 @@
       search: '',
       boundToken: '',
       boundExp: 0,
-      qr: {
-        tok: '',
-        prevTok: '',
-        exp: 0,
-        prevExp: 0,
-        paused: false,
-        ttlSec: 20,
-        strictExpiry: true,
-      },
+      qr: { tok: '', prevTok: '', exp: 0, prevExp: 0, paused: false, ttlSec: 20, strictExpiry: true },
     };
-
-    const fb = { app: null, db: null, unsubSession: null, unsubQr: null, unsubPresent: null, mod: null };
+    const fb = { app: null, db: null, unsubSession: null, unsubQr: null, unsubPresent: null, unsubPin: null, mod: null };
     let channel = null;
     let scanner = null;
     let lastQrUrl = '';
@@ -334,6 +325,20 @@
 
     function getAdminPin() {
       return localStorage.getItem(KEYS.ADMIN_PIN) || '2026';
+    }
+
+    async function setAdminPin(nextPin) {
+      const clean = String(nextPin || '').trim();
+      localStorage.setItem(KEYS.ADMIN_PIN, clean);
+      if (state.mode === 'firebase' && fb.db) {
+        try {
+          const { doc, setDoc } = fb.mod;
+          await setDoc(doc(fb.db, 'd21ktdt3_meta', 'admin_pin'), { pin: clean, updatedAt: Date.now() });
+        } catch {
+          toast('Đã đổi PIN trên máy, chưa ghi được lên Firebase', 'err');
+        }
+      }
+      if (channel) channel.postMessage({ type: 'PIN_SYNC', pin: clean });
     }
 
     function applyAdminUi() {
@@ -357,6 +362,13 @@
       } else {
         toast('Sai mã PIN quản lý', 'err');
       }
+    }
+
+    function lockAdmin() {
+      state.isAdmin = false;
+      sessionStorage.removeItem(KEYS.ADMIN_AUTH);
+      applyAdminUi();
+      toast('Đã khóa quyền quản lý', 'info');
     }
 
     function toast(msg, type = 'info') {
@@ -680,7 +692,10 @@
       if (fb.unsubSession) fb.unsubSession();
       if (fb.unsubQr) fb.unsubQr();
       if (fb.unsubPresent) fb.unsubPresent();
-      fb.app = appMod.initializeApp(cfg, 'd21ktdt3_app');
+      if (fb.unsubPin) fb.unsubPin();
+      if (!fb.app) {
+        fb.app = appMod.initializeApp(cfg, 'd21ktdt3_app');
+      }
       fb.db = fsMod.getFirestore(fb.app);
       state.mode = 'firebase';
       document.getElementById('syncModeBtn').textContent = 'Chế độ: Firebase';
@@ -689,6 +704,15 @@
         if (snap.exists() && snap.data().code) {
           state.session = snap.data().code;
           renderQrBoxes();
+        }
+      });
+      fb.unsubPin = fsMod.onSnapshot(fsMod.doc(fb.db, 'd21ktdt3_meta', 'admin_pin'), (snap) => {
+        if (snap.exists() && snap.data().pin) {
+          const remotePin = String(snap.data().pin).trim();
+          if (remotePin && remotePin !== getAdminPin()) {
+            localStorage.setItem(KEYS.ADMIN_PIN, remotePin);
+            toast('Đã đồng bộ mã PIN GV mới từ hệ thống', 'info');
+          }
         }
       });
       fb.unsubQr = fsMod.onSnapshot(fsMod.doc(fb.db, 'd21ktdt3_meta', 'qr_token'), (snap) => {
@@ -726,7 +750,11 @@
 
       if ('BroadcastChannel' in window) {
         channel = new BroadcastChannel('d21ktdt3_v2_sync');
-        channel.onmessage = () => {
+        channel.onmessage = (ev) => {
+          if (ev?.data?.type === 'PIN_SYNC' && ev.data.pin) {
+            localStorage.setItem(KEYS.ADMIN_PIN, String(ev.data.pin).trim());
+            return;
+          }
           if (state.mode === 'local') {
             loadLocal();
             renderAll();
@@ -734,6 +762,7 @@
         };
       }
       window.addEventListener('storage', (e) => {
+        if (e.key === KEYS.ADMIN_PIN) return;
         if (state.mode === 'local' && [KEYS.PRESENT, KEYS.SESSION, KEYS.QR_TOKEN].includes(e.key)) {
           loadLocal();
           renderAll();
@@ -759,18 +788,13 @@
     // Bind sự kiện
     document.getElementById('tabTeacherBtn').addEventListener('click', () => switchTab('teacher'));
     document.getElementById('tabStudentBtn').addEventListener('click', () => switchTab('student'));
+    document.getElementById('lockAdminBtn').addEventListener('click', lockAdmin);
     document.getElementById('unlockAdminBtn').addEventListener('click', requestAdminUnlock);
-    document.getElementById('lockAdminBtn').addEventListener('click', () => {
-      state.isAdmin = false;
-      sessionStorage.removeItem(KEYS.ADMIN_AUTH);
-      applyAdminUi();
-      toast('Đã khóa chế độ quản lý', 'info');
-    });
-    document.getElementById('changePinBtn').addEventListener('click', () => {
+    document.getElementById('changePinBtn').addEventListener('click', async () => {
       const nextPin = prompt('Nhập mã PIN GV mới (4-12 ký tự):');
       if (!nextPin || nextPin.trim().length < 4) return toast('PIN tối thiểu 4 ký tự', 'err');
-      localStorage.setItem(KEYS.ADMIN_PIN, nextPin.trim());
-      toast('Đã đổi mã PIN GV', 'ok');
+      await setAdminPin(nextPin.trim());
+      toast('Đã đổi và đồng bộ mã PIN GV', 'ok');
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
